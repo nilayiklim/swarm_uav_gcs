@@ -104,7 +104,7 @@ class UavStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<bool>(valueListenable: linkLost, builder: (context, _, _) => _body());
+    return ValueListenableBuilder<bool>(valueListenable: linkLost, builder: (context, _, __) => _body());
   }
 
   Widget _body() {

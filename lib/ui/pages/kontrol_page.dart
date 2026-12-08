@@ -349,6 +349,7 @@ class _KontrolPageState extends State<KontrolPage> {
               flex: 68,
               child: Panel(
                 title: 'SÜRÜ KONUMU & HARİTA',
+                trailing: const Tag('ETKİLEŞİMLİ · YAKINLAŞTIR / KAYDIR', fontSize: 11, height: 22),
                 child: Plain(
                   child: Stack(children: [
                     Positioned.fill(

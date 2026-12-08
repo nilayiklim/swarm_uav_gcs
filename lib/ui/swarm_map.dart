@@ -99,7 +99,19 @@ class _SwarmMapState extends State<SwarmMap> {
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTapUp: (d) => _tap(d.localPosition),
-                    child: KeepDark(child: CustomPaint(painter: MapPainter(selected: widget.selected, qrRead: widget.qrRead, zoneFound: widget.zoneFound))),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        // Arka plan: hava fotoğrafı (900x520 tasarım alanına "cover" oturur; MapPainter ile aynı kırpma)
+                        Image.asset(
+                          'assets/map/ana_harita.jpg',
+                          fit: BoxFit.cover,
+                          filterQuality: FilterQuality.medium,
+                          errorBuilder: (_, _, _) => const ColoredBox(color: Color(0xFF0A1417)),
+                        ),
+                        KeepDark(child: CustomPaint(painter: MapPainter(selected: widget.selected, qrRead: widget.qrRead, zoneFound: widget.zoneFound))),
+                      ],
+                    ),
                   ),
                 ),
               ),

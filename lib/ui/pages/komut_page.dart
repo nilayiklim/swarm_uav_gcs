@@ -563,7 +563,7 @@ class _KomutPageState extends State<KomutPage> with SingleTickerProviderStateMix
     return PageFrame(
       title: 'SÜRÜ İHA // KOMUT MERKEZİ',
       body: ValueListenableBuilder<bool>(
-        valueListenable: raceMode,
+        valueListenable: komutLocked,
         builder: (context, race, _) {
           if (race) {
             return const LockedNotice(

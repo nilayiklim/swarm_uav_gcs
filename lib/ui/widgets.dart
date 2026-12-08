@@ -887,6 +887,7 @@ class SideBar extends StatelessWidget {
 
   static const labels = [
     'ANA\nSAYFA',
+    'OTONOM\nKONTROL',
     'YARI\nOTONOM',
     'VERİLER',
     'PARAMETRE',
@@ -897,6 +898,7 @@ class SideBar extends StatelessWidget {
   ];
   static const icons = <IconData>[
     Icons.dashboard,
+    Icons.hub_outlined,
     Icons.sports_esports_outlined,
     Icons.bar_chart,
     Icons.tune,

@@ -274,6 +274,8 @@ class _YariOtonomPageState extends State<YariOtonomPage> with SingleTickerProvid
                         TextSpan(text: '${_dist(p, _home)}   '),
                         TextSpan(text: 'Hedefe ', style: ts(11.5, color: C.mut)),
                         TextSpan(text: hasT ? '${bearing.round().toString().padLeft(3, '0')}° / ${_dist(p, tg)}' : '—'),
+                        TextSpan(text: '   Toplam ', style: ts(11.5, color: C.mut)),
+                        const TextSpan(text: '486 m'),
                       ]))),
                     ),
                     Positioned(
@@ -330,9 +332,9 @@ class _YariOtonomPageState extends State<YariOtonomPage> with SingleTickerProvid
                           ),
                           child: Column(mainAxisSize: MainAxisSize.min, children: [
                             _mi('Buraya Uç  (Fly to here)', 'fly', first: true),
-                            _mi('İrtifa ile Buraya Uç  (Fly to here Alt)', 'flyalt'),
-                            _mi('Kalkış  (TakeOff)', 'takeoff'),
-                            _mi('Ev Noktası Yap  (Set Home Here)', 'home'),
+                            _mi('İrtifa ile Buraya Uç  (40 m)', 'flyalt'),
+                            _mi('Kalkış  (TakeOff 30 m)', 'takeoff'),
+                            _mi('Ev noktasını buraya al  (Set Home Here)', 'home'),
                           ]),
                         ),
                       ),
@@ -434,7 +436,7 @@ class _YariOtonomPageState extends State<YariOtonomPage> with SingleTickerProvid
       math.sin(_t * 1.1 + 2) * .4, // Yaw
     ];
     const names = ['PITCH', 'ROLL', 'THR', 'YAW'];
-    const hints = ['ileri/geri', 'sağ/sol', 'yukarı/aşağı', 'dönüş'];
+    const hints = ['ileri / geri', 'sağ / sol', 'yukarı / aşağı', 'formasyon rotasyonu'];
     return Panel(
       title: 'RC GİRİŞ MONİTÖRÜ',
       trailing: const Tag('SÜRÜ HAREKET MODU', fontSize: 10, height: 22),
@@ -457,7 +459,7 @@ class _YariOtonomPageState extends State<YariOtonomPage> with SingleTickerProvid
                   }),
                 ),
                 gap(6),
-                SizedBox(width: 64, child: Text(hints[i], style: ts(10, color: C.mut))),
+                SizedBox(width: 84, child: Text(hints[i], maxLines: 2, style: ts(10, color: C.mut, h: 1.1))),
               ]),
             ),
         ],
