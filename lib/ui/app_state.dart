@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 /// Uygulama genelinde paylaşılan durum (yarışma/test modu, takım ID, QR, bağlantı…).
 /// Canlı veri bağlanınca bu değerler Zenoh/MAVLink'ten beslenecek.
 
-/// true: YARIŞMA MODU – terminal, Komut Merkezi ve harita sağ-tık menüsü kilitli (Acil Şerit her sayfanın altında kalır).
+/// true: YARIŞMA MODU – terminal, Komut Merkezi ve harita sağ-tık menüsü kilitli.
 /// (Arayüzde mod anahtarı yok; yarışma modu sabit.)
 final ValueNotifier<bool> raceMode = ValueNotifier<bool>(true);
 
