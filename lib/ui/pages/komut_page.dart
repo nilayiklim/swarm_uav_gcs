@@ -357,7 +357,8 @@ class _KomutPageState extends State<KomutPage> with SingleTickerProviderStateMix
         child: Text(t, style: ts(9.5, color: on ? C.green : C.mut, ls: .8, w: on ? FontWeight.w700 : FontWeight.w400)),
       );
 
-  Widget _card(int u, {required bool mini}) {
+  Widget _card(int u, {required _CardMode mode}) {
+    final mini = mode == _CardMode.mini, big = mode == _CardMode.big;
     final s = _s[u];
     final info = kUavs[u];
     final pi = _phaseIndex(s);
@@ -365,24 +366,48 @@ class _KomutPageState extends State<KomutPage> with SingleTickerProviderStateMix
       children: [
         Text(info.name, style: ts(mini ? 15 : 17, w: FontWeight.w700, ls: 1)),
         gap(8),
-        Text('${info.pct}%', style: ts(mini ? 14 : 16, color: info.pctColor, w: FontWeight.w700)),
-        gap(8),
         Tag(s.arm ? 'ARMED' : 'DISARMED', kind: s.arm ? TagKind.on : TagKind.normal, height: 22, fontSize: 10),
         gap(6),
         Tag(s.mode, kind: s.mode == 'GUIDED' ? TagKind.normal : (s.mode == 'RTL' || s.mode == 'LAND' ? TagKind.red : TagKind.amber), height: 22, fontSize: 10),
+        if (mini) ...[
+          gap(12),
+          Flexible(
+            child: Text.rich(
+              TextSpan(style: ts(11.5, color: C.mut, mono: true), children: [
+                const TextSpan(text: 'ALT '),
+                TextSpan(text: '${s.alt.toStringAsFixed(1)} m', style: ts(11.5, color: C.text, w: FontWeight.w700, mono: true)),
+                const TextSpan(text: '  ·  HIZ '),
+                TextSpan(text: '${s.speed.toStringAsFixed(1)} m/s', style: ts(11.5, color: C.text, w: FontWeight.w700, mono: true)),
+              ]),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
         const Spacer(),
-        for (int i = 0; i < _phases.length; i++) _phaseChip(_phases[i], i == pi),
+        for (int i = 0; i < _phases.length; i++)
+          if (!mini || i == pi) _phaseChip(_phases[i], i == pi),
       ],
     );
-    Widget b(String l, String cmd, BtnKind k) => MetalButton(l, kind: k, height: 44, fontSize: 12, ls: 1.2, hPad: 4, onTap: () => _btn(u, cmd));
+    Widget b(String l, String cmd, BtnKind k, [double h = 44]) => MetalButton(l, kind: k, height: h, fontSize: 12, ls: 1.2, hPad: 4, onTap: () => _btn(u, cmd));
     Widget grid() => Column(
           children: [
             Expanded(child: Row(children: [Expanded(child: b('ARM', 'arm throttle', BtnKind.green)), gap(6), Expanded(child: b('KALKIŞ', 'takeoff 30', BtnKind.green))])),
             gap(6),
-            Expanded(child: Row(children: [Expanded(child: b('SÜRÜYE KAT', 'resume', BtnKind.normal)), gap(6), Expanded(child: b('DURDUR', 'brake', BtnKind.amber))])),
-            gap(6),
             Expanded(child: Row(children: [Expanded(child: b('EVE DÖN', 'rtl', BtnKind.redTint)), gap(6), Expanded(child: b('İNİŞ', 'land', BtnKind.redTint))])),
           ],
+        );
+    Widget wideBtns() => SizedBox(
+          height: 58,
+          child: Row(children: [
+            Expanded(child: b('ARM', 'arm throttle', BtnKind.green, 58)),
+            gap(6),
+            Expanded(child: b('KALKIŞ', 'takeoff 30', BtnKind.green, 58)),
+            gap(6),
+            Expanded(child: b('EVE DÖN', 'rtl', BtnKind.redTint, 58)),
+            gap(6),
+            Expanded(child: b('İNİŞ', 'land', BtnKind.redTint, 58)),
+          ]),
         );
     final scene = ClipRRect(
       borderRadius: BorderRadius.circular(2),
@@ -406,19 +431,21 @@ class _KomutPageState extends State<KomutPage> with SingleTickerProviderStateMix
     return GestureDetector(
       onTap: () => setState(() => _sel = _sel == u ? -1 : u),
       child: Panel(
-        padding: EdgeInsets.fromLTRB(12, mini ? 6 : 10, 12, mini ? 6 : 10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            head,
-            gap(mini ? 4 : 8),
-            Expanded(
-              child: mini
-                  ? scene
-                  : Row(children: [Expanded(flex: 6, child: scene), gap(8), Expanded(flex: 4, child: grid())]),
-            ),
-          ],
-        ),
+        padding: EdgeInsets.fromLTRB(12, mini ? 0 : 10, 12, mini ? 0 : 10),
+        child: mini
+            ? Center(child: head)
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  head,
+                  gap(8),
+                  Expanded(
+                    child: big
+                        ? Column(children: [Expanded(child: scene), gap(8), wideBtns()])
+                        : Row(children: [Expanded(flex: 6, child: scene), gap(8), Expanded(flex: 4, child: grid())]),
+                  ),
+                ],
+              ),
       ),
     );
   }
@@ -543,8 +570,7 @@ class _KomutPageState extends State<KomutPage> with SingleTickerProviderStateMix
               title: 'KOMUT MERKEZİ KİLİTLİ',
               lines: [
                 'Yarışma Modu aktif: İHA başına manuel komut, terminal ve simülasyon devre dışıdır.',
-                'Görev tüm sürü için tek "GÖREVİ BAŞLAT" komutuyla, otonom olarak yürütülür.',
-                'Komut Merkezi yalnızca "TEST / SİMÜLASYON MODU"nda kullanılabilir.',
+                'Görev tüm sürü için tek komutla, otonom olarak yürütülür.',
               ],
             );
           }
@@ -559,7 +585,10 @@ class _KomutPageState extends State<KomutPage> with SingleTickerProviderStateMix
                     children: [
                       for (int u = 0; u < 3; u++) ...[
                         if (u > 0) gap(8),
-                        Expanded(flex: _sel == -1 ? 10 : (_sel == u ? 24 : 6), child: _card(u, mini: _sel != -1 && _sel != u)),
+                        if (_sel != -1 && _sel != u)
+                          SizedBox(height: 58, child: _card(u, mode: _CardMode.mini))
+                        else
+                          Expanded(child: _card(u, mode: _sel == u ? _CardMode.big : _CardMode.normal)),
                       ],
                     ],
                   ),
@@ -576,6 +605,8 @@ class _KomutPageState extends State<KomutPage> with SingleTickerProviderStateMix
 }
 
 /// Yandan görünüşlü sahne: gökyüzü, uzak dağlar (paralaks), pist, gölge ve uçak.
+enum _CardMode { normal, mini, big }
+
 class _ScenePainter extends CustomPainter {
   _ScenePainter(this.s, this.t, this.id);
   final _Sim s;

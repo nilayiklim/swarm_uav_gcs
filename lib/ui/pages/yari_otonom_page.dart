@@ -246,8 +246,10 @@ class _YariOtonomPageState extends State<YariOtonomPage> with SingleTickerProvid
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    CustomPaint(
+                    KeepDark(
+                      child: CustomPaint(
                       painter: _MapPainter(pos: List.of(_pos), hdg: List.of(_hdg), target: List.of(_target), sel: _sel, zoom: _zoom, t: _t, menuWorld: _menuWorld, showMenuMark: _menuAt != null),
+                    ),
                     ),
                     Positioned(
                       left: 12,
@@ -288,7 +290,7 @@ class _YariOtonomPageState extends State<YariOtonomPage> with SingleTickerProvid
                     Positioned(
                       right: 12,
                       top: 12,
-                      child: SizedBox(width: 72, height: 72, child: CustomPaint(painter: RadarPainter())),
+                      child: SizedBox(width: 72, height: 72, child: KeepDark(child: CustomPaint(painter: RadarPainter()))),
                     ),
                     Positioned(
                       right: 96,
@@ -467,7 +469,6 @@ class _YariOtonomPageState extends State<YariOtonomPage> with SingleTickerProvid
   Widget build(BuildContext context) {
     return PageFrame(
       title: 'SÜRÜ İHA // YARI OTONOM',
-      statusRow: true,
       body: Padding(
         padding: const EdgeInsets.all(8),
         child: Column(

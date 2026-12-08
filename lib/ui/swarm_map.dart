@@ -2,7 +2,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'painters.dart';
 import 'theme.dart';
-import 'uav_data.dart';
 import 'widgets.dart';
 
 /// Etkileşimli sürü haritası:
@@ -10,10 +9,14 @@ import 'widgets.dart';
 ///  • İHA'ya tıklayınca seçme (onSelect)
 ///  • + / − / ⟲ düğmeleri
 class SwarmMap extends StatefulWidget {
-  const SwarmMap({super.key, required this.selected, required this.onSelect});
+  const SwarmMap({super.key, required this.selected, required this.onSelect, this.qrRead = true, this.zoneFound = true});
 
   final int selected;
   final ValueChanged<int> onSelect;
+
+  /// QR-1 okundu / kırmızı iniş alanı algılandı: haritada işaretlenir.
+  final bool qrRead;
+  final bool zoneFound;
 
   @override
   State<SwarmMap> createState() => _SwarmMapState();
@@ -83,7 +86,6 @@ class _SwarmMapState extends State<SwarmMap> {
       borderRadius: BorderRadius.circular(3),
       child: LayoutBuilder(builder: (context, box) {
         _size = Size(box.maxWidth, box.maxHeight);
-        final u = kUavs[widget.selected];
         return Stack(
           children: [
             Positioned.fill(
@@ -97,7 +99,7 @@ class _SwarmMapState extends State<SwarmMap> {
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTapUp: (d) => _tap(d.localPosition),
-                    child: CustomPaint(painter: MapPainter(selected: widget.selected)),
+                    child: KeepDark(child: CustomPaint(painter: MapPainter(selected: widget.selected, qrRead: widget.qrRead, zoneFound: widget.zoneFound))),
                   ),
                 ),
               ),
@@ -106,22 +108,6 @@ class _SwarmMapState extends State<SwarmMap> {
               right: 12,
               top: 12,
               child: Tag('Formasyon Hatası: 0.2m | Min Mesafe: 14.8m', fontSize: 13, ls: 0, height: 26),
-            ),
-            Positioned(
-              left: 12,
-              top: 12,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: rgba(0x0A1417, .85),
-                  border: Border.all(color: lc(0xFF3B5258)),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-                child: Text(
-                  'SEÇİLİ: ${u.name}   Alt ${u.alt.toStringAsFixed(1)} m   ${u.speed.toStringAsFixed(1)} m/s   HDG ${u.heading.toStringAsFixed(0)}°',
-                  style: ts(12, color: C.blue, w: FontWeight.w600, ls: .4),
-                ),
-              ),
             ),
             Positioned(
               right: 12,
@@ -134,14 +120,6 @@ class _SwarmMapState extends State<SwarmMap> {
                   gap(6),
                   _btn(Icons.center_focus_strong_outlined, _reset),
                 ],
-              ),
-            ),
-            Positioned(
-              left: 12,
-              bottom: 12,
-              child: Text(
-                'Tekerlek: yakınlaştır · Sürükle: kaydır · İHA\'ya tıkla: seç',
-                style: ts(10.5, color: C.label, ls: .4),
               ),
             ),
           ],

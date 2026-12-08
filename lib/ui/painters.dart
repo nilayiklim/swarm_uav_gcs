@@ -584,10 +584,16 @@ class JoystickPainter extends CustomPainter {
 // ───────────────────────── Kontrol haritası (900x520) ─────────────────────────
 
 class MapPainter extends CustomPainter {
-  MapPainter({this.selected = -1});
+  MapPainter({this.selected = -1, this.qrRead = true, this.zoneFound = true});
 
   /// Seçili İHA (0,1,2) – etrafında halka çizilir.
   final int selected;
+
+  /// QR-1 okundu mu (haritada işaretlenir).
+  final bool qrRead;
+
+  /// Kırmızı iniş alanı algılandı mı (yalnızca algılanan alan çizilir).
+  final bool zoneFound;
 
   /// İHA konumları (900x520 tasarım koordinatı).
   static const uavPos = [Offset(478, 228), Offset(555, 242), Offset(492, 348)];
@@ -600,6 +606,17 @@ class MapPainter extends CustomPainter {
     final r = RRect.fromRectAndRadius(Rect.fromCenter(center: at, width: tp.width + 20, height: 22), const Radius.circular(2));
     c.drawRRect(r, Paint()..shader = _lin(r.outerRect.topCenter, r.outerRect.bottomCenter, [rgba(0x264047), rgba(0x1A2D32)]));
     c.drawRRect(r, _line(rgba(0x3B5258), 1));
+    tp.paint(c, Offset(at.dx - tp.width / 2, at.dy - tp.height / 2));
+  }
+
+  void _pill(Canvas c, String t, Offset at, Color fg, Color border, {double size = 11.5}) {
+    final tp = TextPainter(
+      text: TextSpan(text: t, style: TextStyle(fontSize: size, color: fg, fontWeight: FontWeight.w700, letterSpacing: .6)),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final r = RRect.fromRectAndRadius(Rect.fromCenter(center: at, width: tp.width + 24, height: 24), const Radius.circular(3));
+    c.drawRRect(r, _fill(rgba(0x0A1417, .88)));
+    c.drawRRect(r, _line(border.withAlpha(180), 1));
     tp.paint(c, Offset(at.dx - tp.width / 2, at.dy - tp.height / 2));
   }
 
@@ -661,6 +678,10 @@ class MapPainter extends CustomPainter {
     ]) {
       c.drawRect(r, dark);
     }
+    if (qrRead) {
+      c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(380, 233, 42, 42), const Radius.circular(7)), _line(rgba(0x3FD97F, .75), 1.5));
+      _pill(c, '✓ QR-1 OKUNDU', const Offset(315, 257), C.green, C.green, size: 11);
+    }
 
     drawPlane(c, const Offset(478, 228), -35, 48, rgba(0xCDBB9B));
     drawPlane(c, const Offset(555, 242), 42, 52, C.green);
@@ -669,25 +690,23 @@ class MapPainter extends CustomPainter {
     drawText(c, 'İHA-2', const Offset(600, 258), size: 13, w: FontWeight.w600);
     drawText(c, 'İHA-3', const Offset(540, 368), size: 13, w: FontWeight.w600, color: rgba(0xFF8480));
 
-    // iniş alanları (kırmızı / mavi) + kamera tespit durumu
-    void zone(Offset at, Color col, String name, String st, Color stCol) {
-      c.drawCircle(at, 40, _fill(col.withAlpha(46)));
-      c.drawCircle(at, 40, _line(col, 2.5));
-      c.drawCircle(at, 24, _line(col.withAlpha(150), 1.5));
-      c.drawCircle(at, 5, _fill(col));
-      drawText(c, name, at + const Offset(0, 58), size: 12, w: FontWeight.w700, color: col);
-      drawText(c, st, at + const Offset(0, 75), size: 11, w: FontWeight.w600, color: stCol);
-    }
-
-    zone(const Offset(360, 440), C.red, 'KIRMIZI İNİŞ ALANI', '○ Kamera: Bekleniyor', C.amber);
-    zone(const Offset(640, 440), C.blue, 'MAVİ İNİŞ ALANI', '● Kamera: Tespit Edildi', C.green);
-    // İHA-3 → mavi alana iniş yönü
-    final guide = _line(rgba(0x4DB2FF, .8), 2);
-    const from = Offset(492, 348), to = Offset(640, 440);
-    final dv = to - from;
-    for (double d = 0; d < dv.distance - 40; d += 14) {
-      final a = from + dv / dv.distance * d;
-      c.drawLine(a, a + dv / dv.distance * 7, guide);
+    // algılanan iniş alanı (yalnızca kırmızı) – haritada işaretli
+    if (zoneFound) {
+      const zc = Offset(350, 415);
+      c.drawCircle(zc, 52, _line(C.red.withAlpha(90), 1));
+      c.drawCircle(zc, 40, _fill(C.red.withAlpha(46)));
+      c.drawCircle(zc, 40, _line(C.red, 2.5));
+      c.drawCircle(zc, 24, _line(C.red.withAlpha(150), 1.5));
+      c.drawCircle(zc, 5, _fill(C.red));
+      _pill(c, 'KIRMIZI ALAN ALGILANDI', const Offset(350, 488), rgba(0xFF8480), C.red);
+      // İHA-3 → kırmızı alana iniş yönü
+      final guide = _line(rgba(0xFF5A55, .85), 2);
+      const from = Offset(492, 348);
+      final dv = zc - from;
+      for (double d = 0; d < dv.distance - 46; d += 14) {
+        final a = from + dv / dv.distance * d;
+        c.drawLine(a, a + dv / dv.distance * 7, guide);
+      }
     }
 
     if (selected >= 0 && selected < uavPos.length) {
@@ -704,7 +723,7 @@ class MapPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant MapPainter o) => o.selected != selected;
+  bool shouldRepaint(covariant MapPainter o) => o.selected != selected || o.qrRead != qrRead || o.zoneFound != zoneFound;
 }
 
 // ───────────────────────── Yarı otonom haritası (900x460) ─────────────────────────

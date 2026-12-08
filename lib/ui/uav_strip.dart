@@ -60,14 +60,14 @@ class UavStrip extends StatelessWidget {
     if (light) {
       // Açık tema: beyaz kart, ince çerçeve, solda 3 px durum şeridi.
       final Color accent = u.bad ? const Color(0xFFD02A29) : (u.standby ? const Color(0xFFC99A2E) : L.gr);
-      final Color bg = u.bad ? const Color(0xFFFFF6F6) : (u.standby ? const Color(0xFFFFFBF1) : Colors.white);
+      final Color bg = u.bad ? L.surfaceBad : (u.standby ? L.surfaceStandby : L.surface);
       card = Container(
         height: height - 12,
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           color: bg,
           borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: u.bad ? const Color(0xFFF2B8B8) : L.line),
+          border: Border.all(color: u.bad ? const Color(0xFFE0AAAA) : L.line),
           boxShadow: L.shadowSm,
         ),
         child: Row(
@@ -104,7 +104,7 @@ class UavStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<bool>(valueListenable: linkLost, builder: (context, _, __) => _body());
+    return ValueListenableBuilder<bool>(valueListenable: linkLost, builder: (context, _, _) => _body());
   }
 
   Widget _body() {

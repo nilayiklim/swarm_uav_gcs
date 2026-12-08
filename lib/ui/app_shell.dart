@@ -6,13 +6,12 @@ import 'pages/kontrol_page.dart';
 import 'pages/log_page.dart';
 import 'pages/parametre_page.dart';
 import 'pages/veriler_page.dart';
-import 'pages/yari_otonom2_page.dart';
 import 'pages/yari_otonom_page.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
 /// Yan çubuk + sayfa değiştirme. Sıra:
-/// Ana Sayfa, Yarı Otonom (harita), Yarı Otonom 2 (kumanda · Şartname 5.2), Veriler, Parametre, Kamera,
+/// Ana Sayfa, Yarı Otonom (harita), Veriler, Parametre, Kamera,
 /// Kaynak, Log Kayıtları, Komut Merkezi.
 /// Her sayfanın üstündeki başlık + İHA kutucukları + Acil Şerit [PageFrame] içindedir.
 class AppShell extends StatefulWidget {
@@ -41,7 +40,6 @@ class _AppShellState extends State<AppShell> {
                   children: const [
                     KontrolPage(),
                     YariOtonomPage(),
-                    YariOtonom2Page(),
                     VerilerPage(),
                     ParametrePage(),
                     KameraPage(),

@@ -239,10 +239,7 @@ class _KameraPageState extends State<KameraPage> {
           ]),
           if (q.state == 1) ...[
             gap(8),
-            _rule(
-                'Okuma sürüyor. Çözülemezse sürü halinde alçalma / yükselme / ileri-geri hareketleriyle yeniden denenir (alt sınır ${minAlt.value.toStringAsFixed(0)} m). '
-                'Hiç çözülemezse sonraki QR konumu bilinmez → sürü HOME\'a döner ve görev baştan başlar; önceki QR\'lara kadar puan alınır.',
-                C.amber),
+            _rule('Okuma sürüyor.', C.amber),
           ],
           if (q.state == 2) ...[
             gap(8),
