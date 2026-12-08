@@ -3,9 +3,13 @@ import 'package:flutter/foundation.dart';
 /// Uygulama genelinde paylaşılan durum (yarışma/test modu, takım ID, QR, bağlantı…).
 /// Canlı veri bağlanınca bu değerler Zenoh/MAVLink'ten beslenecek.
 
-/// true: YARIŞMA MODU – Acil Şerit, terminal, Komut Merkezi ve harita sağ-tık menüsü kilitli;
-/// yalnızca "GÖREVİ BAŞLAT" kalır. false: TEST / SİMÜLASYON MODU.
+/// true: YARIŞMA MODU – terminal, Komut Merkezi ve harita sağ-tık menüsü kilitli (Acil Şerit her sayfanın altında kalır).
+/// (Arayüzde mod anahtarı yok; yarışma modu sabit.)
 final ValueNotifier<bool> raceMode = ValueNotifier<bool>(true);
+
+/// Komut Merkezi sayfası kilitli mi? Canvas'taki gibi varsayılan: false (sayfa açık, simülasyon çalışır).
+/// true yapılırsa "KOMUT MERKEZİ KİLİTLİ" bildirimi gösterilir (canvas'taki "Komut Merkezi · Kilitli" hâli).
+final ValueNotifier<bool> komutLocked = ValueNotifier<bool>(false);
 
 /// GÖRSEL DEMO anahtarı. true iken Yarı Otonom sayfasındaki formasyon kutuları ve harita
 /// (sol tık = "Buraya Uç", sağ tık = Mission Planner menüsü) YARIŞMA MODUNDA da çalışır.

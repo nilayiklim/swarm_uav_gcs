@@ -12,6 +12,17 @@ Paint _line(Color c, double w, {StrokeCap cap = StrokeCap.butt}) => Paint()
   ..strokeWidth = w
   ..strokeCap = cap;
 
+/// Path'i kesikli (on/off) çizer.
+void _dashStroke(Canvas c, Path path, Paint paint, double on, double off) {
+  for (final m in path.computeMetrics()) {
+    double d = 0;
+    while (d < m.length) {
+      c.drawPath(m.extractPath(d, math.min(d + on, m.length)), paint);
+      d += on + off;
+    }
+  }
+}
+
 double _rad(double deg) => deg * math.pi / 180;
 
 /// Metni (cx, cy) merkezli (hizaya göre) çizer.
@@ -584,10 +595,16 @@ class JoystickPainter extends CustomPainter {
 // ───────────────────────── Kontrol haritası (900x520) ─────────────────────────
 
 class MapPainter extends CustomPainter {
-  MapPainter({this.selected = -1});
+  MapPainter({this.selected = -1, this.qrRead = true, this.zoneFound = true});
 
   /// Seçili İHA (0,1,2) – etrafında halka çizilir.
   final int selected;
+
+  /// QR-1 okundu mu (haritada işaretlenir).
+  final bool qrRead;
+
+  /// Kırmızı iniş alanı algılandı mı (yalnızca algılanan alan çizilir).
+  final bool zoneFound;
 
   /// İHA konumları (900x520 tasarım koordinatı).
   static const uavPos = [Offset(478, 228), Offset(555, 242), Offset(492, 348)];
@@ -603,50 +620,103 @@ class MapPainter extends CustomPainter {
     tp.paint(c, Offset(at.dx - tp.width / 2, at.dy - tp.height / 2));
   }
 
+  void _pill(Canvas c, String t, Offset at, Color fg, Color border, {double size = 11.5}) {
+    final tp = TextPainter(
+      text: TextSpan(text: t, style: TextStyle(fontSize: size, color: fg, fontWeight: FontWeight.w700, letterSpacing: .6)),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final r = RRect.fromRectAndRadius(Rect.fromCenter(center: at, width: tp.width + 24, height: 24), const Radius.circular(3));
+    c.drawRRect(r, _fill(rgba(0x0A1417, .88)));
+    c.drawRRect(r, _line(border.withAlpha(180), 1));
+    tp.paint(c, Offset(at.dx - tp.width / 2, at.dy - tp.height / 2));
+  }
+
+  /// Fotoğraf üzerinde okunurluk: önce koyu zemin çizgisi, üstüne renkli çizgi.
+  void _routeLine(Canvas c, Path p, Color color, {double w = 2.5, bool dashed = false, double on = 10, double off = 7}) {
+    c.drawPath(p, _line(const Color(0x80000000), w + 4, cap: StrokeCap.round)..strokeJoin = StrokeJoin.round);
+    if (dashed) {
+      _dashStroke(c, p, _line(color, w), on, off);
+    } else {
+      c.drawPath(p, _line(color, w, cap: StrokeCap.round)..strokeJoin = StrokeJoin.round);
+    }
+  }
+
+  /// Koyu kenarlıklı (halo) etiket: fotoğraf üzerinde okunur.
+  void _halo(Canvas c, String t, Offset at, Color color, {double size = 13}) {
+    final o = TextPainter(
+      text: TextSpan(
+        text: t,
+        style: TextStyle(
+          fontSize: size,
+          fontWeight: FontWeight.w600,
+          foreground: Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 3.2
+            ..strokeJoin = StrokeJoin.round
+            ..color = const Color(0xBF000000),
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final f = TextPainter(
+      text: TextSpan(text: t, style: TextStyle(fontSize: size, fontWeight: FontWeight.w600, color: color)),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final off = Offset(at.dx - f.width / 2, at.dy - f.height / 2);
+    o.paint(c, off);
+    f.paint(c, off);
+  }
+
   @override
   void paint(Canvas c, Size s) {
     c.save();
     _sliceTo(c, s, 900, 520);
-    c.drawRect(const Rect.fromLTWH(0, 0, 900, 520), _fill(rgba(0x0A1417)));
-    final grid = _line(rgba(0x101E22), 1);
-    for (double x = 0; x <= 900; x += 45) {
-      c.drawLine(Offset(x, 0), Offset(x, 520), grid);
-    }
-    for (double y = 0; y <= 520; y += 45) {
-      c.drawLine(Offset(0, y), Offset(900, y), grid);
-    }
-    c.drawPath(
-      Path()
-        ..moveTo(430, 110)
-        ..lineTo(575, 80)
-        ..lineTo(610, 330)
-        ..lineTo(450, 365)
-        ..close(),
-      _fill(rgba(0x2A6B4C, .2)),
-    );
-    c.drawPath(
+    // Arka plan fotoğrafı SwarmMap içinde (Image.asset) çizilir; burada yalnızca hafif karartma + katmanlar var.
+    c.drawRect(const Rect.fromLTWH(0, 0, 900, 520), _fill(rgba(0x020A0A, .1)));
+
+    // Formasyon alanı (kesikli yeşil sınır)
+    final field = Path()
+      ..moveTo(430, 110)
+      ..lineTo(575, 80)
+      ..lineTo(610, 330)
+      ..lineTo(450, 365)
+      ..close();
+    c.drawPath(field, _fill(rgba(0x3FD97F, .16)));
+    _dashStroke(c, field, _line(rgba(0x3FD97F, .85), 2), 9, 7);
+
+    // Rotalar (koyu zemin + renkli çizgi)
+    _routeLine(
+      c,
       Path()
         ..moveTo(215, 440)
         ..lineTo(655, 372)
         ..lineTo(735, 175),
-      _line(rgba(0x3B5258), 2.5),
+      rgba(0xE8EEF0),
+      dashed: true,
     );
-    final route = _line(rgba(0x3FD97F, .75), 2.5);
-    c.drawPath(
+    _routeLine(
+      c,
       Path()
         ..moveTo(240, 175)
         ..lineTo(400, 255)
         ..lineTo(490, 345),
-      route,
+      rgba(0x3FD97F),
     );
-    c.drawPath(
+    _routeLine(
+      c,
       Path()
         ..moveTo(490, 345)
         ..lineTo(555, 240)
         ..lineTo(735, 175),
-      route,
+      rgba(0x3FD97F),
     );
-    c.drawLine(const Offset(215, 440), const Offset(478, 228), _line(rgba(0x6C8A8F), 2.5));
+    _routeLine(
+      c,
+      Path()
+        ..moveTo(215, 440)
+        ..lineTo(478, 228),
+      rgba(0x78CEFF),
+    );
 
     // QR kutusu
     final qr = RRect.fromRectAndRadius(const Rect.fromLTWH(385, 238, 32, 32), const Radius.circular(5));
@@ -661,40 +731,54 @@ class MapPainter extends CustomPainter {
     ]) {
       c.drawRect(r, dark);
     }
-
-    drawPlane(c, const Offset(478, 228), -35, 48, rgba(0xCDBB9B));
-    drawPlane(c, const Offset(555, 242), 42, 52, C.green);
-    drawPlane(c, const Offset(492, 348), 20, 52, C.red);
-    drawText(c, 'İHA-1', const Offset(528, 210), size: 13, w: FontWeight.w600);
-    drawText(c, 'İHA-2', const Offset(600, 258), size: 13, w: FontWeight.w600);
-    drawText(c, 'İHA-3', const Offset(540, 368), size: 13, w: FontWeight.w600, color: rgba(0xFF8480));
-
-    // iniş alanları (kırmızı / mavi) + kamera tespit durumu
-    void zone(Offset at, Color col, String name, String st, Color stCol) {
-      c.drawCircle(at, 40, _fill(col.withAlpha(46)));
-      c.drawCircle(at, 40, _line(col, 2.5));
-      c.drawCircle(at, 24, _line(col.withAlpha(150), 1.5));
-      c.drawCircle(at, 5, _fill(col));
-      drawText(c, name, at + const Offset(0, 58), size: 12, w: FontWeight.w700, color: col);
-      drawText(c, st, at + const Offset(0, 75), size: 11, w: FontWeight.w600, color: stCol);
+    if (qrRead) {
+      c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(380, 233, 42, 42), const Radius.circular(7)), _line(rgba(0x3FD97F, .75), 1.5));
+      _pill(c, '✓ QR-1 OKUNDU', const Offset(315, 257), C.green, C.green, size: 11);
     }
 
-    zone(const Offset(360, 440), C.red, 'KIRMIZI İNİŞ ALANI', '○ Kamera: Bekleniyor', C.amber);
-    zone(const Offset(640, 440), C.blue, 'MAVİ İNİŞ ALANI', '● Kamera: Tespit Edildi', C.green);
-    // İHA-3 → mavi alana iniş yönü
-    final guide = _line(rgba(0x4DB2FF, .8), 2);
-    const from = Offset(492, 348), to = Offset(640, 440);
-    final dv = to - from;
-    for (double d = 0; d < dv.distance - 40; d += 14) {
-      final a = from + dv / dv.distance * d;
-      c.drawLine(a, a + dv / dv.distance * 7, guide);
+    // algılanan iniş alanı (yalnızca kırmızı) – haritada işaretli
+    if (zoneFound) {
+      const zc = Offset(350, 415);
+      _dashStroke(c, Path()..addOval(Rect.fromCircle(center: zc, radius: 52)), _line(C.red.withAlpha(90), 1), 4, 5);
+      c.drawCircle(zc, 40, _fill(C.red.withAlpha(77)));
+      c.drawCircle(zc, 40, _line(C.red, 2.5));
+      c.drawCircle(zc, 24, _line(C.red.withAlpha(150), 1.5));
+      c.drawCircle(zc, 5, _fill(C.red));
+      _pill(c, 'KIRMIZI ALAN ALGILANDI', const Offset(350, 488), rgba(0xFF8480), C.red);
+      // İHA-3 → kırmızı alana iniş yönü
+      _routeLine(
+        c,
+        Path()
+          ..moveTo(492, 348)
+          ..lineTo(392, 395),
+        C.red,
+        w: 2,
+        dashed: true,
+        on: 7,
+        off: 6,
+      );
     }
 
-    if (selected >= 0 && selected < uavPos.length) {
-      final p = uavPos[selected];
-      c.drawCircle(p, 40, _line(rgba(0x4DB2FF, .9), 2));
-      c.drawCircle(p, 48, _line(rgba(0x4DB2FF, .35), 1));
+    // İHA'lar: koyu disk + ikon; seçili olanın etrafında mavi halka
+    void disc(Offset p) {
+      c.drawCircle(p, 31, _fill(rgba(0x050E0F, .58)));
+      c.drawCircle(p, 31, _line(const Color(0x99FFFFFF), 1));
     }
+
+    for (int i = 0; i < uavPos.length; i++) {
+      if (i == selected) {
+        c.drawCircle(uavPos[i], 40, _fill(rgba(0x4DB2FF, .1)));
+        c.drawCircle(uavPos[i], 40, _line(rgba(0x4DB2FF, .9), 2));
+        c.drawCircle(uavPos[i], 48, _line(rgba(0x4DB2FF, .35), 1));
+      }
+      disc(uavPos[i]);
+    }
+    drawPlane(c, uavPos[0], -35, 48, rgba(0xCDBB9B));
+    drawPlane(c, uavPos[1], 42, 52, C.green);
+    drawPlane(c, uavPos[2], 20, 52, C.red);
+    _halo(c, 'İHA-1', const Offset(488, 172), rgba(0xE8EEF0));
+    _halo(c, 'İHA-2', const Offset(614, 258), rgba(0xE8EEF0));
+    _halo(c, 'İHA-3', const Offset(554, 368), rgba(0xFF8480));
 
     _chip(c, 'WP-01', const Offset(240, 175));
     _chip(c, 'WP-03', const Offset(735, 175));
@@ -704,7 +788,7 @@ class MapPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant MapPainter o) => o.selected != selected;
+  bool shouldRepaint(covariant MapPainter o) => o.selected != selected || o.qrRead != qrRead || o.zoneFound != zoneFound;
 }
 
 // ───────────────────────── Yarı otonom haritası (900x460) ─────────────────────────

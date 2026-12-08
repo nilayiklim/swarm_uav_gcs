@@ -52,7 +52,7 @@ const kUavs = [
     roll: -4.6,
     pitch: 2.2,
     bad: true,
-    tag: 'AYRILDI · MAVİ ALAN 12s',
+    tag: 'AYRILDI · KIRMIZI ALAN 12s',
   ),
 ];
 

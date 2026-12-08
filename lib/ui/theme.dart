@@ -57,8 +57,24 @@ final Map<int, int> _lightCache = <int, int>{};
 int _toLightRgb(int rgb) {
   if (_kKeep.contains(rgb)) return rgb;
   final hit = _kLightMap[rgb];
-  if (hit != null) return hit;
-  return _lightCache.putIfAbsent(rgb, () => _autoLight(rgb));
+  if (hit != null) return _soften(hit);
+  return _lightCache.putIfAbsent(rgb, () => _soften(_autoLight(rgb)));
+}
+
+/// Açık temayı yumuşatır: saf beyaza yakın yüzeyleri soluk gri-maviye çeker (göz yormasın).
+/// Nötr renklerde en açık kanallar hedef tona doğru inerken, renkli pastellerde ton korunup yalnızca koyulaşır.
+const double _kSoft = 0.38;
+const List<int> _kSoftT = [192, 206, 213];
+
+int _soften(int rgb) {
+  final r = (rgb >> 16) & 255, g = (rgb >> 8) & 255, b = rgb & 255;
+  if ((0.299 * r + 0.587 * g + 0.114 * b) / 255 < 0.70) return rgb;
+  if (math.max(r, math.max(g, b)) - math.min(r, math.min(g, b)) >= 13) {
+    const k = 1 - _kSoft * 0.2;
+    return ((r * k).round() << 16) | ((g * k).round() << 8) | (b * k).round();
+  }
+  int f(int c, int t) => (c - _kSoft * math.max(0, c - t)).round();
+  return (f(r, _kSoftT[0]) << 16) | (f(g, _kSoftT[1]) << 8) | f(b, _kSoftT[2]);
 }
 
 /// Tabloda olmayan renkler için: açıklığı tersine çevir, doygun renkleri koyulaştır.
@@ -172,28 +188,33 @@ class D {
 class L {
   static const navy = Color(0xFF12303A);
   static const ink = Color(0xFF12303A);
-  static const ink2 = Color(0xFF33505B);
-  static const mu = Color(0xFF5A727C);
-  static const line = Color(0xFFD6E0E5);
-  static const line2 = Color(0xFFE3EAEE);
-  static const sf = Color(0xFFF5F8FA);
-  static const sfLine = Color(0xFFDCE5EA);
-  static const page = Color(0xFFEDF1F4);
-  static const strip = Color(0xFFF7F9FB);
+  static const ink2 = Color(0xFF2B4752);
+  static const mu = Color(0xFF4E6670);
+  static const line = Color(0xFFC6CFD4);
+  static const line2 = Color(0xFFD6DFE4);
+  static const sf = Color(0xFFE1E8EC);
+  static const sfLine = Color(0xFFCBD4D8);
+  static const page = Color(0xFFD9E2E6);
+  static const strip = Color(0xFFE2E9ED);
   static const gr = Color(0xFF0B8A47);
   static const grDark = Color(0xFF0A7A3E);
   static const grText = Color(0xFF0B7A3F);
-  static const grBg = Color(0xFFE3F4EA);
-  static const grLine = Color(0xFFA6D8BC);
+  static const grBg = Color(0xFFD2E1D8);
+  static const grLine = Color(0xFF99C8AE);
   static const redText = Color(0xFFB3232B);
-  static const redBg = Color(0xFFFDECEC);
-  static const redLine = Color(0xFFF0B3B3);
+  static const redBg = Color(0xFFEADADA);
+  static const redLine = Color(0xFFDEA5A5);
   static const amText = Color(0xFF8A5A00);
-  static const amBg = Color(0xFFFFF3D6);
-  static const amLine = Color(0xFFE2BD6C);
-  static const btnLine = Color(0xFFBFCDD4);
+  static const amBg = Color(0xFFECE1C6);
+  static const amLine = Color(0xFFD1AF64);
+  static const btnLine = Color(0xFFB0BDC4);
   static const danger = Color(0xFFD92D3A);
   static const dangerLine = Color(0xFFB8232F);
+
+  /// Yumuşatılmış "beyaz" yüzey (panel, kart, düğme zemini).
+  static const surface = Color(0xFFE7ECEF);
+  static const surfaceBad = Color(0xFFE7E7E9);
+  static const surfaceStandby = Color(0xFFECE8DF);
 
   /// Panel/kart gölgesi (açık tema).
   static List<BoxShadow> get shadow => const [

@@ -38,7 +38,7 @@ class Panel extends StatelessWidget {
       return Container(
         padding: padding,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: L.surface,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(color: L.line),
           boxShadow: L.shadow,
@@ -189,8 +189,8 @@ class Tag extends StatelessWidget {
           fg = L.redText;
           break;
         case TagKind.normal:
-          bg = const Color(0xFFF3F6F8);
-          border = const Color(0xFFD3DDE3);
+          bg = const Color(0xFFE0E7EB);
+          border = const Color(0xFFC3CCD2);
           fg = L.ink2;
           break;
       }
@@ -288,7 +288,7 @@ class MetalButton extends StatelessWidget {
 
   /// Açık tema: düz yüzey + ince çerçeve; birincil düğme düz yeşil, tehlikeli düğme düz kırmızı.
   Widget _light() {
-    Color bg = Colors.white;
+    Color bg = L.surface;
     Color border = L.btnLine;
     Color fg = const Color(0xFF1C3A45);
     List<BoxShadow> shadow = L.shadowSm;
@@ -313,8 +313,8 @@ class MetalButton extends StatelessWidget {
         shadow = const [BoxShadow(color: Color(0x590B8A47), blurRadius: 3, offset: Offset(0, 1))];
         break;
       case BtnKind.gray:
-        bg = const Color(0xFFF3F6F8);
-        border = const Color(0xFFD3DDE3);
+        bg = const Color(0xFFE0E7EB);
+        border = const Color(0xFFC3CCD2);
         fg = L.mu;
         break;
       case BtnKind.amber:
@@ -457,7 +457,7 @@ class FakeSlider extends StatelessWidget {
                 left: 0,
                 right: 0,
                 top: 7,
-                child: Container(height: 4, decoration: BoxDecoration(color: const Color(0xFFD3DDE2), borderRadius: BorderRadius.circular(2))),
+                child: Container(height: 4, decoration: BoxDecoration(color: const Color(0xFFC3CCD1), borderRadius: BorderRadius.circular(2))),
               ),
               Positioned(
                 left: 0,
@@ -473,7 +473,7 @@ class FakeSlider extends StatelessWidget {
                   height: 18,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Colors.white,
+                    color: L.surface,
                     border: Border.all(color: const Color(0xFF9FB4BD)),
                     boxShadow: const [BoxShadow(color: Color(0x4D12303A), blurRadius: 3, offset: Offset(0, 1))],
                   ),
@@ -555,8 +555,8 @@ class GCard extends StatelessWidget {
         padding: padding,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: bad ? const Color(0xFFF2B8B8) : L.sfLine),
-          color: bad ? const Color(0xFFFFF4F4) : (tint != null ? Color.alphaBlend(tint!, L.sf) : L.sf),
+          border: Border.all(color: bad ? const Color(0xFFE0AAAA) : L.sfLine),
+          color: bad ? const Color(0xFFE7E6E8) : (tint != null ? Color.alphaBlend(tint!, L.sf) : L.sf),
         ),
         child: child,
       );
@@ -628,7 +628,7 @@ class TopBar extends StatelessWidget {
   const TopBar({super.key, required this.title, this.main = false});
   final String title;
 
-  /// true: Ana Sayfa başlığı (HAZIR · ZENOH · SAAT); false: diğer sayfaların tam başlığı.
+  /// true: Ana Sayfa başlığı (yalnızca başlık · ZENOH · SAAT); false: diğer sayfaların tam başlığı.
   final bool main;
 
   @override
@@ -638,7 +638,7 @@ class TopBar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: isLight
           ? const BoxDecoration(
-              color: Colors.white,
+              color: L.surface,
               border: Border(bottom: BorderSide(color: L.line)),
               boxShadow: [BoxShadow(color: Color(0x0F12303A), blurRadius: 3, offset: Offset(0, 1))],
             )
@@ -664,9 +664,8 @@ class TopBar extends StatelessWidget {
                   const SizedBox(width: 8),
                   Text(title, style: ts(14.5, color: isLight ? L.ink : D.text, w: isLight ? FontWeight.w700 : FontWeight.w600, ls: isLight ? 1.6 : 1.3)),
                   const SizedBox(width: 10),
-                  if (main)
-                    const Tag('HAZIR', kind: TagKind.on, height: 26, fontSize: 10, ls: .8)
-                  else ...[
+                  // Üst şeritte durum / takım ID / mod çipleri yok.
+                  if (!main) ...[
                     const Tag('SİSTEM AKTİF', kind: TagKind.on, height: 26, fontSize: 10, ls: .8),
                     const SizedBox(width: 7),
                     const Tag('YER İSTASYONU: BAĞLI', kind: TagKind.on, height: 26, fontSize: 10, ls: .8),
@@ -675,10 +674,6 @@ class TopBar extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 10),
-          const TeamSelector(),
-          const SizedBox(width: 8),
-          const ModeToggle(),
           const SizedBox(width: 12),
           if (main) ...[
             Text('ZENOH: 12ms', style: ts(14, color: C.mut)),
@@ -705,73 +700,6 @@ class TopBar extends StatelessWidget {
   }
 }
 
-/// Bizim takımın ID'si + o ID'ye karşılık gelen "sonraki QR" numarası (son çözülen QR'ın team tablosundan).
-/// ID yarışma boyunca sabittir (hakemler verir); seçici yoktur.
-class TeamSelector extends StatelessWidget {
-  const TeamSelector({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return ValueListenableBuilder<int>(
-      valueListenable: teamId,
-      builder: (context, id, _) {
-        final qr = nextQrFor(id);
-        return Container(
-          height: 30,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(isLight ? 4 : 2),
-            border: Border.all(color: isLight ? const Color(0xFFD3DDE3) : const Color(0xFF3A5961)),
-            color: isLight ? const Color(0xFFF3F6F8) : const Color(0x990A1417),
-          ),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Text('TAKIM ID ', style: ts(10.5, color: C.label, ls: 1)),
-            Text('$id', style: ts(14, color: C.green, w: FontWeight.w700)),
-            Text('  ·  SONRAKİ QR ', style: ts(10.5, color: C.label, ls: 1)),
-            Text(qr == 0 ? 'SON' : '$qr', style: ts(14, color: C.blue, w: FontWeight.w700)),
-          ]),
-        );
-      },
-    );
-  }
-}
-
-/// YARIŞMA / TEST modu anahtarı.
-class ModeToggle extends StatelessWidget {
-  const ModeToggle({super.key});
-
-  Widget _seg(String t, bool on, Color col, VoidCallback f) => InkWell(
-        onTap: f,
-        child: Container(
-          height: 30,
-          padding: const EdgeInsets.symmetric(horizontal: 9),
-          alignment: Alignment.center,
-          color: on ? col.withAlpha(46) : Colors.transparent,
-          child: Text(t, style: ts(10.5, color: on ? col : C.mut, w: FontWeight.w700, ls: .8)),
-        ),
-      );
-
-  @override
-  Widget build(BuildContext context) {
-    return ValueListenableBuilder<bool>(
-      valueListenable: raceMode,
-      builder: (context, race, _) => Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(2),
-          border: Border.all(color: race ? C.green : C.amber),
-        ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          _seg('YARIŞMA', race, C.green, () => raceMode.value = true),
-          _seg('TEST / SİM', !race, C.amber, () {
-            raceMode.value = false;
-            missionStarted.value = false;
-          }),
-        ]),
-      ),
-    );
-  }
-}
-
 /// Yarışma modunda kilitli sayfa/bölüm için bilgi paneli.
 class LockedNotice extends StatelessWidget {
   const LockedNotice({super.key, required this.title, required this.lines});
@@ -786,7 +714,7 @@ class LockedNotice extends StatelessWidget {
         padding: const EdgeInsets.all(28),
         decoration: isLight
             ? BoxDecoration(
-                color: Colors.white,
+                color: L.surface,
                 border: Border.all(color: L.line),
                 borderRadius: BorderRadius.circular(8),
                 boxShadow: L.shadow,
@@ -807,75 +735,6 @@ class LockedNotice extends StatelessWidget {
               Text(l, textAlign: TextAlign.center, style: ts(14, color: C.mut)),
               gap(6),
             ],
-            gap(14),
-            MetalButton('TEST / SİMÜLASYON MODUNA GEÇ', kind: BtnKind.amber, height: 44, onTap: () {
-              raceMode.value = false;
-              missionStarted.value = false;
-            }),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Yarışma modunun tek alt şeridi: tüm sürüyü aynı anda başlatan GÖREVİ BAŞLAT.
-class MissionBar extends StatelessWidget {
-  const MissionBar({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final light = isLight;
-    return ValueListenableBuilder<bool>(
-      valueListenable: missionStarted,
-      builder: (context, started, _) => Container(
-        height: 66,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: light
-            ? const BoxDecoration(
-                color: Colors.white,
-                border: Border(top: BorderSide(color: L.line)),
-                boxShadow: [BoxShadow(color: Color(0x0D12303A), blurRadius: 8, offset: Offset(0, -2))],
-              )
-            : const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0xFF0F1C20), Color(0xFF0A1316)],
-                ),
-                border: Border(top: BorderSide(color: Color(0xFF2A4046))),
-                boxShadow: [BoxShadow(color: Color(0x59000000), blurRadius: 22, offset: Offset(0, -8))],
-              ),
-        child: Row(
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(left: 8),
-              child: Text('YARIŞMA MODU', style: ts(11.5, color: light ? L.grText : D.green, w: FontWeight.w600, ls: 2.4)),
-            ),
-            gap(14),
-            Flexible(
-              child: Text(
-                started
-                    ? 'Görev otonom yürütülüyor – manuel müdahale kilitli'
-                    : 'Acil şerit ve manuel komutlar kilitli · yalnızca görev başlatma · tek komutla eş zamanlı otonom kalkış',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: ts(12, color: light ? L.mu : D.mut),
-              ),
-            ),
-            const Spacer(),
-            if (started)
-              const Tag('● GÖREV AKTİF · TÜM SÜRÜ', kind: TagKind.on, height: 40, fontSize: 13, ls: 1.2)
-            else
-              MetalButton(
-                'GÖREVİ BAŞLAT',
-                kind: BtnKind.accent,
-                height: 48,
-                fontSize: 15,
-                ls: 2,
-                minWidth: 320,
-                onTap: () => missionStarted.value = true,
-              ),
           ],
         ),
       ),
@@ -936,8 +795,8 @@ class ThemeToggle extends StatelessWidget {
       builder: (context, light, _) => Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(light ? 5 : 2),
-          border: Border.all(color: light ? const Color(0xFFC9D5DB) : const Color(0xFF33505A)),
-          color: light ? const Color(0xFFF3F6F8) : const Color(0xFF18292E),
+          border: Border.all(color: light ? const Color(0xFFBAC5CA) : const Color(0xFF33505A)),
+          color: light ? const Color(0xFFE0E7EB) : const Color(0xFF18292E),
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(light ? 4 : 2),
@@ -1028,8 +887,8 @@ class SideBar extends StatelessWidget {
 
   static const labels = [
     'ANA\nSAYFA',
+    'OTONOM\nKONTROL',
     'YARI\nOTONOM',
-    'YARI\nOTONOM 2',
     'VERİLER',
     'PARAMETRE',
     'KAMERA',
@@ -1039,8 +898,8 @@ class SideBar extends StatelessWidget {
   ];
   static const icons = <IconData>[
     Icons.dashboard,
+    Icons.hub_outlined,
     Icons.sports_esports_outlined,
-    Icons.settings_remote_outlined,
     Icons.bar_chart,
     Icons.tune,
     Icons.videocam,
@@ -1070,8 +929,6 @@ class SideBar extends StatelessWidget {
         child: Column(
           children: [
             const SizedBox(height: 14),
-            KeepDark(child: SizedBox(width: 38, height: 38, child: CustomPaint(painter: _LogoPainter()))),
-            const SizedBox(height: 10),
             for (int i = 0; i < labels.length; i++) _item(i, light),
             const SizedBox(height: 8),
           ],
@@ -1127,23 +984,6 @@ class SideBar extends StatelessWidget {
       ),
     );
   }
-}
-
-class _LogoPainter extends CustomPainter {
-  @override
-  void paint(Canvas c, Size s) {
-    final p = Paint()
-      ..color = C.disarm
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3;
-    final o = Offset(s.width / 2, s.height / 2);
-    c.drawCircle(o, s.width * .39, p);
-    c.drawCircle(o, s.width * .21, p);
-    c.drawCircle(o, s.width * .07, Paint()..color = C.disarm);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 // ───────────────────────── Acil şerit ─────────────────────────
@@ -1225,7 +1065,7 @@ class EmergencyBar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: light
           ? BoxDecoration(
-              color: accent != null ? const Color(0xFFFFF4F4) : Colors.white,
+              color: accent != null ? L.surfaceBad : L.surface,
               border: Border(top: BorderSide(color: accent != null ? L.danger : L.line, width: accent != null ? 2 : 1)),
               boxShadow: const [BoxShadow(color: Color(0x0D12303A), blurRadius: 8, offset: Offset(0, -2))],
             )
@@ -1310,10 +1150,7 @@ class PageFrame extends StatelessWidget {
         const LinkLostBanner(),
         if (statusRow) const StatusRow(),
         Expanded(child: GridBg(child: body)),
-        ValueListenableBuilder<bool>(
-          valueListenable: raceMode,
-          builder: (context, race, _) => race ? const MissionBar() : const EmergencyBar(),
-        ),
+        const EmergencyBar(),
       ],
     );
   }

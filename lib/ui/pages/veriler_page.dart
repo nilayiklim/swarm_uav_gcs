@@ -287,7 +287,7 @@ class _VerilerPageState extends State<VerilerPage> {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
       decoration: isLight
           ? BoxDecoration(
-              color: Colors.white,
+              color: L.surface,
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: hovered ? L.gr : L.line),
               boxShadow: hovered ? const [BoxShadow(color: Color(0x2E12303A), blurRadius: 22, offset: Offset(0, 8))] : L.shadow,
@@ -323,7 +323,7 @@ class _VerilerPageState extends State<VerilerPage> {
             Row(children: [
               for (int i = 0; i < 3; i++) _tab(i),
               const Spacer(),
-              const Tag('Kutunun üzerine gel: tüm alanlar açılır · Kaynak: MAVLink (ArduPilot)', height: 30, fontSize: 12, ls: .2),
+              const Tag('Kaynak: MAVLink (ArduPilot)', height: 30, fontSize: 12, ls: .2),
               gap(8),
               const Tag('● CANLI · 4.8 Hz', kind: TagKind.on, height: 30, fontSize: 12, ls: .6),
             ]),

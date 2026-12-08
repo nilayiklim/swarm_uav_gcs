@@ -7,9 +7,8 @@ import 'widgets.dart';
 /// Şartname sırası: ① formasyon → ② pitch/roll manevrası → ③ irtifa → ④ birey ekleme/çıkarma → ⑤ sonraki QR;
 /// her görev arasında QR'daki "w" kadar beklenir.
 class QrParsedCard extends StatelessWidget {
-  const QrParsedCard({super.key, required this.task, this.showJson = true});
+  const QrParsedCard({super.key, required this.task});
   final QrTask task;
-  final bool showJson;
 
   Widget _cell(String k, String v, {Color? color}) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -54,16 +53,6 @@ class QrParsedCard extends StatelessWidget {
                 _cell('4 · BİREY EKLE/ÇIKAR', 'Bu QR\'da yok', color: C.mut),
               _cell('5 · SONRAKİ QR', next == 0 ? '0 · SON GÖREV → HOME' : '$next', color: C.amber),
             ]),
-            if (showJson) ...[
-              gap(8),
-              Text('HAM JSON', style: ts(10, color: C.label, w: FontWeight.w600, ls: 1.4)),
-              gap(4),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                decoration: BoxDecoration(color: C.dark, border: Border.all(color: lc(0xFF33505A)), borderRadius: BorderRadius.circular(2)),
-                child: Text(task.json, style: ts(11, mono: true, color: C.green)),
-              ),
-            ],
           ],
         );
       },

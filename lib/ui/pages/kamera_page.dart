@@ -160,9 +160,15 @@ class _KameraPageState extends State<KameraPage> {
 
   Widget _kv(String k, String v, [Color? c]) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 3),
-        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+        child: Row(children: [
           Text(k, style: ts(13, color: C.mut)),
-          Text(v, style: ts(13.5, color: c, w: FontWeight.w700)),
+          gap(8),
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: FittedBox(fit: BoxFit.scaleDown, child: Text(v, maxLines: 1, style: ts(13.5, color: c, w: FontWeight.w700))),
+            ),
+          ),
         ]),
       );
 
@@ -239,10 +245,7 @@ class _KameraPageState extends State<KameraPage> {
           ]),
           if (q.state == 1) ...[
             gap(8),
-            _rule(
-                'Okuma sürüyor. Çözülemezse sürü halinde alçalma / yükselme / ileri-geri hareketleriyle yeniden denenir (alt sınır ${minAlt.value.toStringAsFixed(0)} m). '
-                'Hiç çözülemezse sonraki QR konumu bilinmez → sürü HOME\'a döner ve görev baştan başlar; önceki QR\'lara kadar puan alınır.',
-                C.amber),
+            _rule('Okuma sürüyor.', C.amber),
           ],
           if (q.state == 2) ...[
             gap(8),

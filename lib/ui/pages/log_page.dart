@@ -114,7 +114,11 @@ class _LogPageState extends State<LogPage> {
   Color _dot(_Lv l) => switch (l) { _Lv.info => C.blue, _Lv.ok => C.green, _Lv.warn => C.amber, _Lv.err => C.red };
   Color _txt(_Lv l) => switch (l) { _Lv.warn => C.amber, _Lv.err => C.red, _ => C.text };
 
-  int _count(_Lv l) => _logsFor(teamId.value).expand((e) => e).where((e) => e.lv == l).length;
+  int _count(_Lv l) {
+    final logs = _logsFor(teamId.value);
+    final sel = _uav < 0 ? logs : [logs[_uav]]; // seçili İHA'ya göre say
+    return sel.expand((e) => e).where((e) => e.lv == l).length;
+  }
 
   bool _show(_Ev e) =>
       (_lv == null || e.lv == _lv) &&
@@ -139,9 +143,9 @@ class _LogPageState extends State<LogPage> {
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
       decoration: isLight
           ? BoxDecoration(
-              color: Colors.white,
+              color: L.surface,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: info.bad ? const Color(0xFFF2B8B8) : L.line),
+              border: Border.all(color: info.bad ? const Color(0xFFE0AAAA) : L.line),
               boxShadow: L.shadow,
             )
           : BoxDecoration(
