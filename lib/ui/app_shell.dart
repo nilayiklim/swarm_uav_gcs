@@ -14,7 +14,7 @@ import 'widgets.dart';
 /// Yan çubuk + sayfa değiştirme. Sıra:
 /// Ana Sayfa, Otonom Kontrol (sürü komutu + radar), Yarı Otonom (harita), Veriler, Parametre, Kamera,
 /// Kaynak, Log Kayıtları, Komut Merkezi.
-/// Her sayfanın üstündeki başlık + İHA kutucukları + Acil Şerit [PageFrame] içindedir.
+/// Her sayfanın üstündeki başlık + İHA kutucukları [PageFrame] içindedir.
 class AppShell extends StatefulWidget {
   const AppShell({super.key});
 

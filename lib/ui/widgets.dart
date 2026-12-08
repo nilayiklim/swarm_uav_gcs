@@ -986,111 +986,6 @@ class SideBar extends StatelessWidget {
   }
 }
 
-// ───────────────────────── Acil şerit ─────────────────────────
-
-enum EmVariant { standard, redTint, yari, telemetri }
-
-class EmergencyBar extends StatelessWidget {
-  const EmergencyBar({super.key, this.variant = EmVariant.standard});
-  final EmVariant variant;
-
-  @override
-  Widget build(BuildContext context) {
-    switch (variant) {
-      case EmVariant.yari:
-        return Container(
-          height: 66,
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          color: C.bg,
-          child: Row(
-            children: const [
-              Expanded(flex: 10, child: MetalButton('RTL (HOME)', kind: BtnKind.green, fontSize: 14, ls: 1.2)),
-              SizedBox(width: 8),
-              Expanded(flex: 10, child: MetalButton('İNİŞ', kind: BtnKind.green, fontSize: 14, ls: 1.2)),
-              SizedBox(width: 8),
-              Expanded(flex: 14, child: MetalButton('DURDUR', kind: BtnKind.gray, fontSize: 14, ls: 1.2)),
-              SizedBox(width: 8),
-              Expanded(flex: 14, child: MetalButton('DISARM', kind: BtnKind.dangerOutline, fontSize: 14, ls: 1.2)),
-            ],
-          ),
-        );
-      case EmVariant.redTint:
-        return _bar(
-          bg: [lc(0xFF2E1013), lc(0xFF240D10)],
-          top: lc(0xFF6B1D22),
-          accent: C.disarm,
-          labelColor: lc(0xFFFF7A75),
-          buttons: const [
-            MetalButton('RTL (HOME)', kind: BtnKind.redTint, minWidth: 210),
-            MetalButton('LAND (İNİŞ)', kind: BtnKind.redTint, minWidth: 210),
-            MetalButton('STOP (DURDUR)', kind: BtnKind.redTint, minWidth: 210),
-            MetalButton('DISARM', kind: BtnKind.danger, minWidth: 210),
-          ],
-        );
-      case EmVariant.telemetri:
-        return _bar(
-          bg: [lc(0xFF0F1C20), lc(0xFF0A1316)],
-          top: C.panelLine,
-          buttons: const [
-            MetalButton('RTL (HOME)', minWidth: 190),
-            MetalButton('LAND (İNİŞ)', minWidth: 190),
-            MetalButton('STOP (DURDUR)', minWidth: 190),
-            MetalButton('DISARM', kind: BtnKind.dangerOutline, minWidth: 190),
-          ],
-        );
-      case EmVariant.standard:
-        return _bar(
-          bg: [lc(0xFF0F1C20), lc(0xFF0A1316)],
-          top: C.panelLine,
-          buttons: const [
-            MetalButton('RTL (BASILI TUT)', minWidth: 190),
-            MetalButton('İNİŞ (BASILI TUT)', minWidth: 190),
-            MetalButton('DURDUR', minWidth: 190),
-            MetalButton('DISARM', kind: BtnKind.danger, minWidth: 190),
-          ],
-        );
-    }
-  }
-
-  Widget _bar({
-    required List<Color> bg,
-    required Color top,
-    Color? accent,
-    Color? labelColor,
-    required List<Widget> buttons,
-  }) {
-    final light = isLight;
-    return Container(
-      height: 66,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: light
-          ? BoxDecoration(
-              color: accent != null ? L.surfaceBad : L.surface,
-              border: Border(top: BorderSide(color: accent != null ? L.danger : L.line, width: accent != null ? 2 : 1)),
-              boxShadow: const [BoxShadow(color: Color(0x0D12303A), blurRadius: 8, offset: Offset(0, -2))],
-            )
-          : BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: bg),
-              border: Border(top: BorderSide(color: accent ?? top, width: accent != null ? 2 : 1)),
-              boxShadow: const [BoxShadow(color: Color(0x59000000), blurRadius: 22, offset: Offset(0, -8))],
-            ),
-      child: Row(
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(left: 8),
-            child: Text('ACİL ŞERİT', style: ts(11.5, color: light ? (accent != null ? L.redText : L.ink2) : (labelColor ?? lc(0xFF9DB4BA)), w: FontWeight.w600, ls: 2.4)),
-          ),
-          const Spacer(),
-          for (int i = 0; i < buttons.length; i++) ...[
-            if (i > 0) const SizedBox(width: 10),
-            buttons[i],
-          ],
-        ],
-      ),
-    );
-  }
-}
-
 // ───────────────────────── Sayfa iskeleti ─────────────────────────
 
 class GridBg extends StatelessWidget {
@@ -1123,7 +1018,6 @@ class PageFrame extends StatelessWidget {
     super.key,
     required this.title,
     required this.body,
-    this.bar = EmVariant.standard,
     this.battery = '10%',
     this.simple = false,
     this.statusRow = false,
@@ -1131,7 +1025,6 @@ class PageFrame extends StatelessWidget {
   });
   final String title;
   final Widget body;
-  final EmVariant bar;
   final String battery;
 
   /// true: Ana Sayfa başlığı.
@@ -1150,7 +1043,6 @@ class PageFrame extends StatelessWidget {
         const LinkLostBanner(),
         if (statusRow) const StatusRow(),
         Expanded(child: GridBg(child: body)),
-        const EmergencyBar(),
       ],
     );
   }
