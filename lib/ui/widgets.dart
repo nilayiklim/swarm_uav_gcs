@@ -29,7 +29,13 @@ class Panel extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
       children: [
-        if (title != null) PanelTitle(title!, trailing: trailing),
+        if (title != null)
+          PanelTitle(
+            title!,
+            trailing: trailing == null
+                ? null
+                : Padding(padding: EdgeInsets.only(right: PanelHeaderInset.of(context)), child: trailing),
+          ),
         if (expand) Expanded(child: child) else child,
       ],
     );
@@ -69,6 +75,18 @@ class Panel extends StatelessWidget {
   }
 }
 
+/// Panel başlığının sağındaki öğeleri (trailing) bu kadar sola iter; Ana Sayfa düzen editöründe
+/// hücrenin taşıma / kapatma düğmeleri başlık etiketlerinin üstüne binmesin diye kullanılır.
+class PanelHeaderInset extends InheritedWidget {
+  const PanelHeaderInset({super.key, required this.right, required super.child});
+  final double right;
+
+  static double of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<PanelHeaderInset>()?.right ?? 0;
+
+  @override
+  bool updateShouldNotify(PanelHeaderInset old) => old.right != right;
+}
+
 class _BracketPainter extends CustomPainter {
   @override
   void paint(Canvas c, Size s) {
@@ -104,7 +122,7 @@ class PanelTitle extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
+          LayoutBuilder(builder: (context, box) => Row(
             children: [
               Container(
                 width: light ? 3 : 2,
@@ -127,9 +145,14 @@ class PanelTitle extends StatelessWidget {
                       ls: light ? 2.2 : 2),
                 ),
               ),
-              ?trailing,
+              // Dar alanda başlığın sağındaki öğeler taşmasın: sığmazsa küçültülür.
+              if (trailing != null)
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: box.maxWidth * .75),
+                  child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: trailing),
+                ),
             ],
-          ),
+          )),
           const SizedBox(height: 10),
           Container(
             height: 1,
@@ -694,7 +717,178 @@ class TopBar extends StatelessWidget {
           ],
           const SizedBox(width: 12),
           const ThemeToggle(),
+          const SizedBox(width: 10),
+          const CommButton(),
         ],
+      ),
+    );
+  }
+}
+
+// ───────────────────────── Haberleşme ─────────────────────────
+
+/// Haberleşmedeki sorunlar (boşsa durum iyi): YKİ bağlantısı koptu mu, şeritteki araçlardan
+/// gecikmesi / paket kaybı / sinyali sınırı aşan var mı (bkz. [UavInfo.linkBad]).
+List<String> commIssues() {
+  if (linkLost.value) return const ['YKİ bağlantısı kesildi'];
+  final out = <String>[];
+  for (final s in stripSlots.value.whereType<StripSlot>()) {
+    final u = slotInfo(s);
+    if (!u.linkBad) continue;
+    final why = [
+      if (u.ping > 200) 'gecikme ${u.ping} ms',
+      if (u.loss > 3) 'kayıp %${u.loss.toStringAsFixed(1)}',
+      if (u.rssi < -85) 'sinyal ${u.rssi} dBm',
+    ];
+    out.add('${u.name}: ${why.join(', ')}');
+  }
+  return out;
+}
+
+/// Sağ üst köşedeki wifi simgesi: yeşil = haberleşme iyi, kırmızı = sorun var.
+/// Tıklanınca haberleşme panelini açar.
+class CommButton extends StatelessWidget {
+  const CommButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([linkLost, stripSlots]),
+      builder: (context, _) {
+        final issues = commIssues();
+        final ok = issues.isEmpty;
+        final col = ok ? C.green : C.red;
+        return Tooltip(
+          message: ok ? 'Haberleşme: durum iyi' : 'Haberleşme: SORUN VAR\n${issues.join('\n')}',
+          child: InkWell(
+            borderRadius: BorderRadius.circular(6),
+            onTap: () => _open(context),
+            child: Container(
+              width: 34,
+              height: 30,
+              decoration: BoxDecoration(
+                color: col.withValues(alpha: ok ? .12 : .22),
+                border: Border.all(color: col.withValues(alpha: ok ? .55 : 1), width: ok ? 1 : 1.5),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Icon(linkLost.value ? Icons.wifi_off : Icons.wifi, size: 18, color: col),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _open(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      barrierColor: Colors.black26,
+      builder: (_) => const Align(
+        alignment: Alignment.topRight,
+        child: Padding(padding: EdgeInsets.only(top: 58, right: 10), child: _CommPanel()),
+      ),
+    );
+  }
+}
+
+class _CommPanel extends StatelessWidget {
+  const _CommPanel();
+
+  Widget _row(String name, String sub, bool ok, String rssi, String ping, String loss) {
+    final c = ok ? null : C.red;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(children: [
+        Icon(ok ? Icons.circle : Icons.error, size: ok ? 9 : 13, color: ok ? C.green : C.red),
+        gap(ok ? 8 : 4),
+        SizedBox(
+          width: 120,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(name, style: ts(12.5, color: c, w: FontWeight.w700)),
+            Text(sub, style: ts(10.5, color: C.mut)),
+          ]),
+        ),
+        SizedBox(width: 62, child: Text(rssi, style: ts(12, color: c), textAlign: TextAlign.right)),
+        SizedBox(width: 56, child: Text(ping, style: ts(12, color: c), textAlign: TextAlign.right)),
+        SizedBox(width: 52, child: Text(loss, style: ts(12, color: c), textAlign: TextAlign.right)),
+      ]),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: ListenableBuilder(
+        listenable: Listenable.merge([linkLost, stripSlots]),
+        builder: (context, _) {
+          final lost = linkLost.value;
+          final issues = commIssues();
+          final ok = issues.isEmpty;
+          final placed = stripSlots.value.whereType<StripSlot>().toList();
+          return Container(
+            width: 380,
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+            decoration: BoxDecoration(
+              color: C.panel,
+              border: Border.all(color: ok ? C.panelLine : C.red),
+              borderRadius: BorderRadius.circular(8),
+              boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 18, offset: Offset(0, 6))],
+            ),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Icon(lost ? Icons.wifi_off : Icons.wifi, size: 18, color: ok ? C.green : C.red),
+                gap(8),
+                Text('HABERLEŞME', style: ts(13.5, w: FontWeight.w700, ls: 1.2)),
+                const Spacer(),
+                Text(ok ? '● DURUM İYİ' : '◼ SORUN VAR', style: ts(11, color: ok ? C.green : C.red, w: FontWeight.w700, ls: .6)),
+              ]),
+              if (!ok) ...[
+                const SizedBox(height: 8),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: C.red.withValues(alpha: .1),
+                    border: Border(left: BorderSide(color: C.red, width: 3)),
+                  ),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    for (final t in issues) Text(t, style: ts(11.5, color: C.red, w: FontWeight.w600)),
+                  ]),
+                ),
+              ],
+              const SizedBox(height: 10),
+              Row(children: [
+                const SizedBox(width: 137),
+                SizedBox(width: 62, child: Text('SİNYAL', style: ts(10, color: C.mut, ls: .6), textAlign: TextAlign.right)),
+                SizedBox(width: 56, child: Text('GECİKME', style: ts(10, color: C.mut, ls: .6), textAlign: TextAlign.right)),
+                SizedBox(width: 52, child: Text('KAYIP', style: ts(10, color: C.mut, ls: .6), textAlign: TextAlign.right)),
+              ]),
+              Divider(color: C.panelLine, height: 12),
+              _row('Zenoh Router', 'yer istasyonu', !lost, '—', lost ? '—' : '12 ms', lost ? '—' : '%0.1'),
+              _row('YKİ Bağlantısı', 'telemetri', !lost, lost ? '—' : '-58 dBm', lost ? '—' : '18 ms', lost ? '—' : '%0.4'),
+              Divider(color: C.panelLine, height: 14),
+              if (placed.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Text('Şeritte araç yok — üst şeride araç sürükleyin.', style: ts(12, color: C.mut)),
+                )
+              else
+                for (final s in placed)
+                  () {
+                    final u = slotInfo(s);
+                    return _row(
+                      u.name,
+                      s.isIka ? 'kara aracı' : (s.role?.label ?? 'İHA'),
+                      !lost && !u.linkBad,
+                      lost ? '—' : '${u.rssi} dBm',
+                      lost ? '—' : '${u.ping} ms',
+                      lost ? '—' : '%${u.loss.toStringAsFixed(1)}',
+                    );
+                  }(),
+            ]),
+          );
+        },
       ),
     );
   }

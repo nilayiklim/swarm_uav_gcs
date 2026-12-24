@@ -109,3 +109,48 @@ QrTask? qrByNo(int no) {
 
 /// Son çözülen QR'ın seçili takım bloğundaki "sonraki QR" numarası (okunmakta olan / hedef QR). 0 = son görev.
 int nextQrFor(int team) => kQrTasks.last.nextFor(team);
+
+
+// ── Üst İHA şeridi (Ana Sayfa'daki alt çubuktan sürüklenerek doldurulur) ──
+
+/// İHA'nın görevdeki rolü (şeride bırakılırken seçilir).
+enum UavRole { savasan, suru }
+
+extension UavRoleName on UavRole {
+  String get label => this == UavRole.savasan ? 'SAVAŞAN' : 'SÜRÜ';
+}
+
+/// [StripSlot.uav] için İKA'nın özel değeri.
+const int kIkaIndex = -1;
+
+/// Şeritteki bir yuvaya yerleştirilmiş araç: [uav] = kStripUavs içindeki sıra ya da [kIkaIndex].
+/// İKA'nın rolü yoktur ([role] = null).
+class StripSlot {
+  const StripSlot(this.uav, this.role);
+  const StripSlot.ika()
+      : uav = kIkaIndex,
+        role = null;
+  final int uav;
+  final UavRole? role;
+
+  bool get isIka => uav == kIkaIndex;
+}
+
+/// İKA şeritte mi? (Tek İKA olduğu için en fazla bir kez eklenebilir.)
+bool get ikaPlaced => stripSlots.value.any((s) => s?.isIka ?? false);
+
+/// Şeritteki yuvalar (null = boş yuva). Başlangıçta hepsi boş: 4 İHA + 1 İKA'ya yer var.
+const int kStripSlotCount = 5;
+
+/// Kamera yayınının sıkıştırma biçimi (Kamera sayfasında seçilir).
+enum VideoCodec { h264, h265 }
+
+extension VideoCodecX on VideoCodec {
+  String get label => this == VideoCodec.h264 ? 'H.264' : 'H.265';
+
+  /// Aynı görüntü kalitesinde örnek bit hızı (H.265 ≈ %40 daha az).
+  String get bitrate => this == VideoCodec.h264 ? '4.2 Mbps' : '2.5 Mbps';
+}
+
+final ValueNotifier<VideoCodec> videoCodec = ValueNotifier<VideoCodec>(VideoCodec.h264);
+final ValueNotifier<List<StripSlot?>> stripSlots = ValueNotifier<List<StripSlot?>>(List<StripSlot?>.filled(kStripSlotCount, null));

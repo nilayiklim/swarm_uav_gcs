@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'pages/kamera_page.dart';
 import 'pages/kaynak_page.dart';
 import 'pages/komut_page.dart';
-import 'pages/kontrol_page.dart';
+import 'pages/ana_sayfa_page.dart';
 import 'pages/log_page.dart';
 import 'pages/otonom_kontrol_page.dart';
 import 'pages/parametre_page.dart';
@@ -39,7 +39,7 @@ class _AppShellState extends State<AppShell> {
                 child: IndexedStack(
                   index: _index,
                   children: const [
-                    KontrolPage(),
+                    AnaSayfaPage(),
                     OtonomKontrolPage(),
                     YariOtonomPage(),
                     VerilerPage(),
