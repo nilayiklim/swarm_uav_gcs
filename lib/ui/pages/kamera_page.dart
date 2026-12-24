@@ -57,6 +57,7 @@ class _KameraPageState extends State<KameraPage> {
   void initState() {
     super.initState();
     teamId.addListener(_onTeam);
+    videoCodec.addListener(_onTeam);
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
       setState(() {
@@ -69,6 +70,7 @@ class _KameraPageState extends State<KameraPage> {
   @override
   void dispose() {
     teamId.removeListener(_onTeam);
+    videoCodec.removeListener(_onTeam);
     _timer?.cancel();
     super.dispose();
   }
@@ -124,6 +126,42 @@ class _KameraPageState extends State<KameraPage> {
           children: [Text(k, style: ts(13.5, color: C.mut)), Text(v, style: ts(13.5, color: c, w: FontWeight.w700))],
         ),
       );
+
+  /// Sıkıştırma seçimi: H.264 / H.265 (iki parçalı düğme).
+  Widget _codecRow() {
+    Widget seg(VideoCodec c) {
+      final on = videoCodec.value == c;
+      return GestureDetector(
+        onTap: () => videoCodec.value = c,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: on ? rgba(0x3FD97F, .18) : Colors.transparent,
+              border: Border.all(color: on ? C.green : lc(0xFF33505A)),
+              borderRadius: BorderRadius.horizontal(
+                left: Radius.circular(c == VideoCodec.h264 ? 3 : 0),
+                right: Radius.circular(c == VideoCodec.h265 ? 3 : 0),
+              ),
+            ),
+            child: Text(c.label, style: ts(12.5, color: on ? C.green : C.mut, w: FontWeight.w700)),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: lc(0xFF1E3237)))),
+      child: Row(children: [
+        Text('Sıkıştırma', style: ts(13.5, color: C.mut)),
+        const Spacer(),
+        Tooltip(message: 'H.264 (AVC): yaygın, düşük işlem yükü', child: seg(VideoCodec.h264)),
+        Tooltip(message: 'H.265 (HEVC): aynı kalitede ~%40 daha az bant genişliği', child: seg(VideoCodec.h265)),
+      ]),
+    );
+  }
 
   Color _qc(int s) => s == 0 ? C.green : (s == 1 ? C.amber : (s == 2 ? C.red : C.mut));
   String _qi(int s) => s == 0 ? '✓' : (s == 1 ? '…' : (s == 2 ? '✕' : '–'));
@@ -305,7 +343,7 @@ class _KameraPageState extends State<KameraPage> {
                       TextSpan(text: _recTxt, style: ts(13, color: D.text, w: FontWeight.w600)),
                     ]))),
                   ),
-                  Positioned(right: 10, top: 10, child: _ov(Text(_cam == 2 ? 'SİNYAL YOK' : '30 FPS · 84 ms · 4.2 Mbps', style: ts(13, color: D.text, w: FontWeight.w600)))),
+                  Positioned(right: 10, top: 10, child: _ov(Text(_cam == 2 ? 'SİNYAL YOK' : '30 FPS · 84 ms · ${videoCodec.value.label} · ${videoCodec.value.bitrate}', style: ts(13, color: D.text, w: FontWeight.w600)))),
                   Align(
                     alignment: const Alignment(0, .78),
                     child: _ov(Text(nextQrFor(teamId.value) == 0 ? 'QR-1 okundu · güven %97' : 'QR-${nextQrFor(teamId.value)} okunuyor · güven %64', style: ts(13, color: nextQrFor(teamId.value) == 0 ? D.green : D.amber, w: FontWeight.w600))),
@@ -369,6 +407,8 @@ class _KameraPageState extends State<KameraPage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              _codecRow(),
+              _st('Bit hızı', _cam == 2 ? '—' : videoCodec.value.bitrate),
               _st('Çözünürlük', '1280×720'),
               _st('Kare hızı', _cam == 2 ? '—' : '30 FPS', c: C.green),
               _st('Gecikme', _cam == 2 ? '240 ms' : '84 ms'),
